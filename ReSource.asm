@@ -25142,23 +25142,10 @@ setlabelbynum	movem.l	d2-d6/a0/a1/a5,-(sp)
 	suba.l	a5,a5
 	move.l	a2,d0
 	sub.l	(ds-ds,a6),d0
-	moveq	#2,d1
-	move.l	d0,d2
-	moveq	#0,d3
-	moveq	#3,d4
-.eor	eor.b	d2,d3
-	rol.b	#1,d3
-	rol.l	#6,d2
-	dbra	d4,.eor
-	eor.b	d2,d3
-	rol.b	#1,d3
-	move.l	d1,d4
-	lsl.w	#8,d4
-	add.l	d4,d4
-	add.l	d3,d4
+	jsr	(hashlabeloffset-ds,a6)	;d1 = hash*4
+	addi.w	#2*$800,d1	;type 2
 	lea	(hashtable2-ds,a6),a0
-	lsl.l	#2,d4
-	lea	(a0,d4.l),a1
+	lea	(a0,d1.w),a1
 	movea.l	(stringPointer-ds,a6),a0
 .next	move.l	(a1),d2
 	beq.b	.notfound
@@ -42787,19 +42774,10 @@ getlabelbynum	movem.l	d2/d3,-(sp)	;returns a0=label d1=len
 ; IN:	d0 = offset in workdata
 ; OUT:	d2 = entry offset in stringPointer, 0 = not found (Z flag set)
 ;	a0 = stringPointer
-;	d1/d3 destroyed
+;	d1 destroyed
 ; entry 0 of stringPointer is a dummy, offset 0 terminates the chains
-findlabelbynum	move.l	d0,d2
-	moveq	#0,d1
-	moveq	#3,d3
-.eorlp	eor.b	d2,d1
-	rol.b	#1,d1
-	rol.l	#6,d2
-	dbra	d3,.eorlp
-	eor.b	d2,d1
-	rol.b	#1,d1
+findlabelbynum	bsr.w	hashlabeloffset
 	lea	(hashtable2-ds,a6),a0
-	lsl.w	#2,d1
 	move.l	(a0,d1.w),d2
 	movea.l	(stringPointer-ds,a6),a0	;doesn't change flags
 	beq.b	.end		;empty bucket
@@ -49121,22 +49099,13 @@ lbC02776E	clr.b	(a5)+
 	addq.l	#1,(lbL02D318-ds,a6)
 	jmp	(lbC02A422-ds,a6)
 
-getlabelbynum_qq	movem.l	d2-d4/a0,-(sp)	;returns d0=label d1=length
-	move.l	d0,d2
-	moveq	#0,d3
-	moveq	#3,d4
-.eor	eor.b	d2,d3
-	rol.b	#1,d3
-	rol.l	#6,d2
-	dbra	d4,.eor
-	eor.b	d2,d3
-	rol.b	#1,d3
-	move.l	d1,d4
-	lsl.w	#8,d4
-	add.l	d4,d4
-	add.l	d3,d4
+getlabelbynum_qq	movem.l	d2/d4/a0,-(sp)	;returns d0=label d1=length
+	move.l	d1,d4		;type
+	bsr.w	hashlabeloffset	;d1 = hash*4
+	lsl.l	#8,d4
+	lsl.l	#3,d4		;type*$800
+	add.l	d1,d4
 	lea	(hashtable2-ds,a6),a0
-	lsl.l	#2,d4
 	move.l	(a0,d4.l),d2
 	beq.b	.notfound
 	movea.l	(stringPointer-ds,a6),a0
@@ -49153,7 +49122,7 @@ getlabelbynum_qq	movem.l	d2-d4/a0,-(sp)	;returns d0=label d1=length
 	move.b	d0,d1
 	lsr.l	#8,d0
 	add.l	(strings-ds,a6),d0
-	movem.l	(sp)+,d2-d4/a0
+	movem.l	(sp)+,d2/d4/a0
 	rts
 
 .dup	subq.b	#1,(labelnumdupcnt-ds,a6)
@@ -49163,7 +49132,7 @@ getlabelbynum_qq	movem.l	d2-d4/a0,-(sp)	;returns d0=label d1=length
 	move.l	#.qq,d0
 	moveq	#2,d1
 	cmp.w	d1,d1
-	movem.l	(sp)+,d2-d4/a0
+	movem.l	(sp)+,d2/d4/a0
 	rts
 
 .qq	db	'??',0,0
@@ -49440,17 +49409,12 @@ lbC027A90	move.b	(a0)+,d0
 	move.l	a1,d0
 	bsr.w	lbC027B42
 	beq.b	lbC027AE0
-	move.l	a1,d2
-	moveq	#0,d3
-	moveq	#4,d4
-.eor	eor.b	d2,d3
-	rol.b	#1,d3
-	rol.l	#6,d2
-	dbra	d4,.eor
+	move.l	d1,d3		;string ref
+	bsr.w	hashlabeloffset	;d0 = a1 = offset -> d1 = hash*4
 	lea	(hashtable2-ds,a6),a0
-	lsl.l	#2,d3
-	adda.l	d3,a0
-	exg	d0,d1
+	adda.w	d1,a0
+	move.l	d3,d0		;string ref
+	move.l	a1,d1		;offset
 	bsr.b	lbC027AFC
 	adda.l	a1,a1
 	adda.l	a1,a1
@@ -49720,16 +49684,37 @@ lbC027DB0	move.b	(a0)+,d1
 	movem.l	(sp)+,d0/d1/a0
 	rts
 
-lbC027DC2	movem.l	d1/d2/d4,-(sp)
-	move.l	a1,d2
-	moveq	#0,d3
-	moveq	#4,d4
-lbC027DCC	eor.b	d2,d3
-	rol.b	#1,d3
-	rol.l	#6,d2
-	dbra	d4,lbC027DCC
-	lsl.l	#2,d3
-	movem.l	(sp)+,d1/d2/d4
+; IN:	a1 = offset
+; OUT:	d3 = hash*4
+lbC027DC2	movem.l	d0/d1,-(sp)
+	move.l	a1,d0
+	bsr.b	hashlabeloffset
+	move.l	d1,d3
+	movem.l	(sp)+,d0/d1
+	rts
+
+; calculate the hash for an offset in workdata used as index into the
+; address hash tables (hashtable2 + type*$800) for labels, symbols, comments
+; IN:	d0 = offset
+; OUT:	d1 = hash*4 (0..$3fc)
+; all other registers are preserved, d0 is rotated by 32 bits in total
+hashlabeloffset	moveq	#0,d1
+	eor.b	d0,d1
+	rol.b	#1,d1
+	rol.l	#6,d0
+	eor.b	d0,d1
+	rol.b	#1,d1
+	rol.l	#6,d0
+	eor.b	d0,d1
+	rol.b	#1,d1
+	rol.l	#6,d0
+	eor.b	d0,d1
+	rol.b	#1,d1
+	rol.l	#6,d0
+	eor.b	d0,d1
+	rol.b	#1,d1
+	rol.l	#8,d0		;restore d0
+	lsl.w	#2,d1
 	rts
 
 lbC027DDE	bsr.w	saveregs_all
