@@ -49321,7 +49321,8 @@ _savecommonregs0	bsr.w	saveregs_nod0d1a0a1
 	move.l	d1,d4
 	move.l	d0,d1
 	move.l	d4,d0
-	bsr.w	lbC027AFC
+	bsr.w	lbC027B42
+	beq.w	dummy_setflags_d0	;no memory, don't set the flags
 	tst.b	d5
 	bne.b	lbC0279E0
 	bclr	#7,(a3)
@@ -49415,7 +49416,8 @@ lbC027A90	move.b	(a0)+,d0
 	adda.w	d1,a0
 	move.l	d3,d0		;string ref
 	move.l	a1,d1		;offset
-	bsr.b	lbC027AFC
+	bsr.w	lbC027B42
+	beq.b	lbC027ADA	;no memory, don't set the label flag
 	adda.l	a1,a1
 	adda.l	a1,a1
 	adda.l	(workdata_struct-ds,a6),a1
@@ -49439,36 +49441,16 @@ lbC027AF2	dbra	d1,lbC027AF0
 	movem.l	(sp)+,d2-d4
 	rts
 
-lbC027AFC	movem.l	d0-d6/a0-a4,-(sp)
-	lea	(lbL02D148-ds,a6),a2
-	movea.l	(stringPointer-ds,a6),a3
-	move.l	(a0),d3
-	move.l	d3,d2
-	beq.b	lbC027B16
-lbC027B0E	move.l	d2,d3
-	move.l	(a3,d2.l),d2
-	bne.b	lbC027B0E
-lbC027B16	move.l	(a2),d4
-	moveq	#-1,d6
-lbC027B1A	addq.l	#8,d4
-	addq.l	#4,d4
-	cmp.l	(a3,d4.l),d6
-	bne.b	lbC027B1A
-	move.l	d4,(a2)
-	tst.l	d3
-	bne.b	lbC027B2E
-	move.l	d4,(a0)
-	bra.b	lbC027B32
-
-lbC027B2E	move.l	d4,(a3,d3.l)
-lbC027B32	adda.l	d4,a3
-	clr.l	(a3)+
-	move.l	d0,(a3)+
-	move.l	d1,(a3)
-	moveq	#1,d0
-	movem.l	(sp)+,d0-d6/a0-a4
-	rts
-
+; append a new entry to a hash chain
+; searches a free slot (-1) in stringPointer starting after the last allocated
+; one (lbL02D148), enlarges stringPointer if the end is reached
+; IN:	a0 = pointer to the hash table bucket
+;	d0 = value for entry+4
+;	d1 = value for entry+8
+; OUT:	Z flag set if no memory
+; previously there was a copy of this routine (lbC027AFC) used for the
+; address hash tables which didn't check for the end of stringPointer and
+; therefore could write behind the buffer
 lbC027B42	movem.l	d0-d6/a0-a4,-(sp)
 	lea	(lbL02D148-ds,a6),a2
 	movea.l	(stringPointer-ds,a6),a3
@@ -49526,7 +49508,7 @@ lbC027BB0	move.l	a4,-(sp)
 	addi.l	#$6000,d5
 lbC027BD6	move.l	d5,d0
 	bsr.w	_AllocMemClear
-	beq.b	__Permit
+	beq.b	stringPointer_nomem
 	move.l	d5,(lbL02B4C4-ds,a6)
 	move.l	d0,(lbL02D150-ds,a6)
 	movea.l	d0,a4
@@ -49550,8 +49532,8 @@ lbC027BF0	move.l	d0,(a4)+
 	movem.l	(sp)+,d0-d6/a0-a4
 	bra.w	lbC027B42
 
-__Permit	bsr.w	_Permit
-	movem.l	(sp)+,d0-d6/a0-a4
+; there was a Permit without a Forbid before
+stringPointer_nomem	movem.l	(sp)+,d0-d6/a0-a4
 lbC027C36	movem.l	d0/d1/a4,-(sp)
 	clr.b	(lbB02EB41-ds,a6)
 	move.w	#$7FFE,(lbW02EAC8-ds,a6)
