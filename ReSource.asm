@@ -12203,6 +12203,7 @@ lbC00C966	move.l	d0,(lbL02B4C0-ds,a6)
 	move.l	d1,(lbL02D154-ds,a6)
 	st	(saveRsOriginal-ds,a6)
 	jsr	(_Relocating-ds,a6)
+	jsr	(checklabels_req-ds,a6)
 	st	(lbB02EB48-ds,a6)
 	andi.b	#$FB,ccr
 	rts
@@ -42761,27 +42762,9 @@ ProgStart4.MSG	db	'ProgStart-4',0
 ProgStart8.MSG	db	'ProgStart-8',0
 
 getlabelbynum	movem.l	d2/d3,-(sp)	;returns a0=label d1=len
-	move.l	d0,d2
-	moveq	#0,d1
-	moveq	#3,d3
-.eorlp	eor.b	d2,d1
-	rol.b	#1,d1
-	rol.l	#6,d2
-	dbra	d3,.eorlp
-	eor.b	d2,d1
-	rol.b	#1,d1
-	lea	(hashtable2-ds,a6),a0
-	lsl.w	#2,d1
-	move.l	(a0,d1.w),d2
-	beq.b	.notfound	;empty bucket
-	movea.l	(stringPointer-ds,a6),a0
-.search	cmp.l	(8,a0,d2.l),d0
-	beq.b	.found
-	move.l	(a0,d2.l),d2	;successor
-	bne.b	.search
-	bra.b	.notfound
-
-.found	move.l	(4,a0,d2.l),d0
+	bsr.b	findlabelbynum
+	beq.b	.notfound
+	move.l	(4,a0,d2.l),d0
 	moveq	#0,d1
 	move.b	d0,d1
 	lsr.l	#8,d0
@@ -42799,6 +42782,83 @@ getlabelbynum	movem.l	d2/d3,-(sp)	;returns a0=label d1=len
 		moveq	#2,d1	;length
 		bra	.quit
 .qq		db	"??",0,0
+
+; find the label entry for an offset in hashtable2 (type 0 = labels)
+; IN:	d0 = offset in workdata
+; OUT:	d2 = entry offset in stringPointer, 0 = not found (Z flag set)
+;	a0 = stringPointer
+;	d1/d3 destroyed
+; entry 0 of stringPointer is a dummy, offset 0 terminates the chains
+findlabelbynum	move.l	d0,d2
+	moveq	#0,d1
+	moveq	#3,d3
+.eorlp	eor.b	d2,d1
+	rol.b	#1,d1
+	rol.l	#6,d2
+	dbra	d3,.eorlp
+	eor.b	d2,d1
+	rol.b	#1,d1
+	lea	(hashtable2-ds,a6),a0
+	lsl.w	#2,d1
+	move.l	(a0,d1.w),d2
+	movea.l	(stringPointer-ds,a6),a0	;doesn't change flags
+	beq.b	.end		;empty bucket
+.search	cmp.l	(8,a0,d2.l),d0
+	beq.b	.found
+	move.l	(a0,d2.l),d2	;successor
+	bne.b	.search
+.end	rts
+
+.found	tst.l	d2		;clear Z, d2 is never 0 here
+	rts
+
+; check label flags in workdata_struct against hashtable2
+; every offset with the label flag (bit 25) set must have an entry in
+; hashtable2, otherwise getlabelbynum can't find a name for it
+; OUT:	d0 = number of offsets without label entry (Z flag set if none)
+;	d1 = first such offset, -1 if none
+checklabels	movem.l	d2-d5/a0/a3,-(sp)
+	moveq	#0,d4		;count
+	moveq	#-1,d5		;first
+	movea.l	(workdata_struct-ds,a6),a3
+	moveq	#0,d0
+	bra.b	.next
+
+.loop	btst	#1,(a3)		;label flag
+	beq.b	.inc
+	bsr.b	findlabelbynum
+	bne.b	.inc
+	tst.l	d4
+	bne.b	.count
+	move.l	d0,d5
+.count	addq.l	#1,d4
+.inc	addq.l	#4,a3
+	addq.l	#1,d0
+.next	cmp.l	(workdata_length-ds,a6),d0
+	bcs.b	.loop
+	move.l	d5,d1
+	move.l	d4,d0
+	movem.l	(sp)+,d2-d5/a0/a3
+	rts
+
+; run checklabels and show a requester if inconsistencies have been found
+; all registers are preserved
+checklabels_req	movem.l	d0/d1/a0/a1,-(sp)
+	bsr.b	checklabels
+	beq.b	.ok
+	lea	(rawDoFmt_args-ds,a6),a1
+	move.l	d0,(a1)
+	move.l	d1,(4,a1)
+	lea	(.msg,pc),a0
+	jsr	(lbC02A74E-ds,a6)	;EasyRequest a0=text a1=args
+.ok	movem.l	(sp)+,d0/d1/a0/a1
+	rts
+
+.msg	db	'Inconsistent label data found:',10
+	db	'%ld offset(s) have the label flag set',10
+	db	'but no label entry, first at offset $%lx.',10
+	db	'These labels will be shown as ??.',0
+	EVEN
 
 lbC0233B0	cmpi.b	#$20,d0
 	bcs.b	lbC0233C2
