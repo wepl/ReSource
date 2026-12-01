@@ -11903,25 +11903,35 @@ lbC00C5B6	jsr	(lbC02A4A6-ds,a6)
 	moveq	#0,d0
 	rts
 
+; load of .rs failed
+; free stringPointer and strings if already allocated by the failed load
+; (_FreeMem ignores size or pointer 0), then allocate both separately,
+; previously both were placed into one $2000 block which leaked the rest
+; and later freeing them separately freed unaligned parts of it
 lbC00C5CE	clr.b	(work_data_spec_str-ds,a6)
 	move.l	(stringPointerSz-ds,a6),d0
-	beq.b	lbC00C5E0
 	movea.l	(stringPointer-ds,a6),a1
+	clr.l	(stringPointerSz-ds,a6)
+	jsr	(_FreeMem-ds,a6)
+	move.l	(stringsSz-ds,a6),d0
+	movea.l	(strings-ds,a6),a1
+	clr.l	(stringsSz-ds,a6)
 	jsr	(_FreeMem-ds,a6)
 lbC00C5E0	jsr	(freework-ds,a6)
-	move.l	#$2000,d0
+	move.l	#$30C,d0
 	jsr	(_AllocMemClear-ds,a6)
 	beq.w	lbC00B292
 	move.l	d0,(lbL02D154-ds,a6)
 	move.l	d0,(strings-ds,a6)
 	move.l	d0,(lbL02D160-ds,a6)
-	move.l	#$30C,d1
-	move.l	d1,(stringsSz-ds,a6)
-	move.l	d1,(stringPointerSz-ds,a6)
-	move.l	d1,(lbL02B4C0-ds,a6)
-	add.l	d1,d0
-	clr.l	(lbL02D148-ds,a6)
+	move.l	#$30C,d0
+	move.l	d0,(stringsSz-ds,a6)
+	move.l	d0,(lbL02B4C0-ds,a6)
+	jsr	(_AllocMemClear-ds,a6)
+	beq.w	lbC00B292
 	move.l	d0,(stringPointer-ds,a6)
+	move.l	#$30C,(stringPointerSz-ds,a6)
+	clr.l	(lbL02D148-ds,a6)
 	movea.l	d0,a0
 	moveq	#-1,d1
 	move.l	#$C2,d0
@@ -35984,6 +35994,10 @@ Start3	movea.l	(execbase-ds,a6),a1
 	moveq	#-1,d1
 lbC01DB10	move.l	d1,(a0)+
 	dbra	d0,lbC01DB10
+	movea.l	(stringPointer-ds,a6),a0
+	clr.l	(a0)+		;entry 0 is a dummy, offset 0 is the chain
+	clr.l	(a0)+		;terminator, so it must not be marked free (-1)
+	clr.l	(a0)
 	moveq	#$12,d0
 	jsr	(gettextbynum-ds,a6)
 	lea	(lbB03976C).l,a1
