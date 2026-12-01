@@ -48981,7 +48981,7 @@ lbC027614	move.l	(4,a3,d1.l),d6
 	lsr.l	#8,d4
 	lea	(a5,d4.l),a0
 	movea.l	a0,a5
-	bsr.w	lbC027DAA
+	bsr.w	hashlabelname
 	lea	(a4,d2.w),a0
 	move.l	(a0),d1
 	cmp.l	(8,a3,d1.l),d6
@@ -49071,7 +49071,7 @@ lbC02770E	move.l	(4,a3,d1.l),d6
 	lsr.l	#8,d4
 	lea	(a5,d4.l),a0
 	movea.l	a0,a5
-	bsr.w	lbC027DAA
+	bsr.w	hashlabelname
 	lea	(a4,d2.w),a0
 	move.l	(a0),d1
 	cmp.l	(8,a3,d1.l),d6
@@ -49151,18 +49151,8 @@ lbC0277FA	addq.l	#4,a3
 	lsl.l	#3,d1
 	lea	(hashtable1-ds,a6),a1
 	adda.l	d1,a1
-	move.l	d0,d4
-	move.l	a0,d2
-	moveq	#0,d3
-	bra.b	lbC027826
-
-lbC027820	move.b	(a0)+,d1
-	eor.b	d1,d3
-	rol.b	#1,d3
-lbC027826	dbra	d4,lbC027820
-	movea.l	d2,a0
-	lsl.l	#2,d3
-	move.l	(a1,d3.l),d3
+	bsr.w	hashlabelname	;d2 = hash*4
+	move.l	(a1,d2.l),d3
 	beq.b	lbC02786E
 	movea.l	(stringPointer-ds,a6),a3
 	movea.l	(strings-ds,a6),a4
@@ -49203,18 +49193,8 @@ lbC027884	movem.l	d1-d6/a1/a3-a5,-(sp)
 	lsl.l	#3,d1
 	lea	(hashtable1-ds,a6),a1
 	adda.l	d1,a1
-	move.l	d0,d4
-	move.l	a0,d2
-	moveq	#0,d3
-	bra.b	lbC0278AA
-
-lbC0278A4	move.b	(a0)+,d1
-	eor.b	d1,d3
-	rol.b	#1,d3
-lbC0278AA	dbra	d4,lbC0278A4
-	movea.l	d2,a0
-	lsl.l	#2,d3
-	move.l	(a1,d3.l),d3
+	bsr.w	hashlabelname	;d2 = hash*4
+	move.l	(a1,d2.l),d3
 	beq.b	lbC0278F2
 	movea.l	(stringPointer-ds,a6),a3
 	movea.l	(strings-ds,a6),a4
@@ -49251,18 +49231,8 @@ lbC027906	movem.l	d1-d4/a1/a3-a5,-(sp)
 	lsl.l	#3,d1
 	lea	(hashtable1-ds,a6),a1
 	adda.l	d1,a1
-	move.l	d0,d4
-	move.l	a0,d2
-	moveq	#0,d3
-	bra.b	lbC027922
-
-lbC02791C	move.b	(a0)+,d1
-	eor.b	d1,d3
-	rol.b	#1,d3
-lbC027922	dbra	d4,lbC02791C
-	movea.l	d2,a0
-	lsl.l	#2,d3
-	move.l	(a1,d3.l),d3
+	bsr.w	hashlabelname	;d2 = hash*4
+	move.l	(a1,d2.l),d3
 	beq.b	lbC02796C
 	movea.l	(stringPointer-ds,a6),a3
 	movea.l	(strings-ds,a6),a4
@@ -49298,7 +49268,7 @@ _savecommonregs0	bsr.w	saveregs_nod0d1a0a1
 	lsl.l	#2,d3
 	movea.l	(workdata_struct-ds,a6),a3
 	adda.l	d3,a3
-	bsr.w	lbC027DAA
+	bsr.w	hashlabelname
 	moveq	#0,d3
 	move.b	d1,d5
 	move.l	a1,d6
@@ -49359,17 +49329,10 @@ lbC027A20	dbra	d1,lbC027A1E
 	rts
 
 lbC027A26	movem.l	d0-d4/a0-a2,-(sp)
-	move.l	d0,d4
-	move.l	a0,d2
-	moveq	#0,d3
-	bra.b	lbC027A38
-
-lbC027A32	move.b	(a0)+,d1
-	eor.b	d1,d3
-	rol.b	#1,d3
-lbC027A38	dbra	d4,lbC027A32
+	bsr.w	hashlabelname	;d2 = hash*4
+	move.l	d2,d3
+	move.l	a0,d2		;name
 	lea	(hashtable1-ds,a6),a0
-	lsl.l	#2,d3
 	move.l	(a0,d3.l),d3
 	beq.b	lbC027A70
 	movea.l	(stringPointer-ds,a6),a2
@@ -49395,17 +49358,10 @@ lbC027A76	movem.l	(sp)+,d0-d4/a0-a2
 	rts
 
 lbC027A80	movem.l	d2-d4,-(sp)
-	move.l	d0,d3
-	subq.w	#1,d3
-	moveq	#0,d2
 	bsr.w	lbC027C5C
 	beq.b	lbC027ADA
-lbC027A90	move.b	(a0)+,d0
-	eor.b	d0,d2
-	rol.b	#1,d2
-	dbra	d3,lbC027A90
+	bsr.w	hashlabelname	;d2 = hash*4
 	lea	(hashtable1-ds,a6),a0
-	lsl.w	#2,d2
 	adda.w	d2,a0
 	move.l	a1,d0
 	bsr.w	lbC027B42
@@ -49655,13 +49611,21 @@ lbC027D9E	movem.l	(sp)+,d1/a0
 	movem.l	(sp)+,d0/d2-d6/a0-a2
 	bra.w	dummy_setflags_d0
 
-lbC027DAA	movem.l	d0/d1/a0,-(sp)
+; calculate the hash for a label/symbol name used as index into the name
+; hash tables (hashtable1 + type*$800)
+; IN:	a0 = name
+;	d0 = length, only the lower byte is used
+; OUT:	d2 = hash*4 (0..$3fc)
+; all other registers are preserved
+hashlabelname	movem.l	d0/d1/a0,-(sp)
 	moveq	#0,d2
-lbC027DB0	move.b	(a0)+,d1
+	andi.w	#$ff,d0
+	bra.b	.start
+
+.loop	move.b	(a0)+,d1
 	eor.b	d1,d2
 	rol.b	#1,d2
-	subq.b	#1,d0
-	bne.b	lbC027DB0
+.start	dbra	d0,.loop
 	lsl.w	#2,d2
 	movem.l	(sp)+,d0/d1/a0
 	rts
