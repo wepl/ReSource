@@ -11927,6 +11927,10 @@ lbC00C5E0	jsr	(freework-ds,a6)
 	move.l	#$C2,d0
 lbC00C624	move.l	d1,(a0)+
 	dbra	d0,lbC00C624
+	movea.l	(stringPointer-ds,a6),a0
+	clr.l	(a0)+		;entry 0 is a dummy, offset 0 is the chain
+	clr.l	(a0)+		;terminator, so it must not be marked free (-1)
+	clr.l	(a0)
 	lea	(hashtable1-ds,a6),a0
 	move.l	#$27F,d0
 lbC00C634	clr.l	(a0)+
@@ -42755,13 +42759,14 @@ getlabelbynum	movem.l	d2/d3,-(sp)	;returns a0=label d1=len
 	lea	(hashtable2-ds,a6),a0
 	lsl.w	#2,d1
 	move.l	(a0,d1.w),d2
+	beq.b	.notfound	;empty bucket
 	movea.l	(stringPointer-ds,a6),a0
-	cmp.l	(8,a0,d2.l),d0
+.search	cmp.l	(8,a0,d2.l),d0
 	beq.b	.found
-.search	move.l	(a0,d2.l),d2	;successor, endless loop, d0=1b2ec d1=380 d2=0
-	beq	.notfound
-	cmp.l	(8,a0,d2.l),d0
+	move.l	(a0,d2.l),d2	;successor
 	bne.b	.search
+	bra.b	.notfound
+
 .found	move.l	(4,a0,d2.l),d0
 	moveq	#0,d1
 	move.b	d0,d1
@@ -42771,10 +42776,12 @@ getlabelbynum	movem.l	d2/d3,-(sp)	;returns a0=label d1=len
 .quit	movem.l	(sp)+,d2/d3
 	rts
 
-; it's unclear why an endless loop happens sometimes here
-; seems to only occur with parameter d0=1b2ec
-; as a workaround we return '??' similar to getlabelbynum_qq
-.notfound	lea	.qq,a0	;string
+; label flag (bit 25) is set in workdata_struct but there is no entry in
+; hashtable2 (inconsistent label data, root cause unknown)
+; previously this resulted in an endless loop on the dummy entry 0 of
+; stringPointer (seen with d0=$1b2ec d1=$380 d2=0 on a specific .rs)
+; we return '??' similar to getlabelbynum_qq
+.notfound	lea	(.qq,pc),a0	;string
 		moveq	#2,d1	;length
 		bra	.quit
 .qq		db	"??",0,0
