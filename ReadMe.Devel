@@ -3,7 +3,7 @@ How to work on this
 *******************
 
 Changes which add new stuff can be made directly in the .asm.
-Changing existing labels or the interpretion of old ReSource code
+Changing existing labels or the interpretation of old ReSource code
 must be made in .rs and then merged into the source .asm.
 
 Merge .rs changes into .asm
@@ -11,7 +11,7 @@ Merge .rs changes into .asm
 
 This is how to merge changes made in the ReSource.rs into the source.
 The master branch contains the modified source. The resourced branch
-contains the source which is created be ReSource from the ReSource.rs
+contains the source which is created by ReSource from the ReSource.rs
 file.
 
 * switch to the resourced branch
@@ -27,7 +27,7 @@ file.
 	Options1/Chip-load		on
 	Options1/Section statement	on
 	Options1/End statement		on
-	Options1/DCB statememnts	off	(to be changed)
+	Options1/DCB statements		off	(to be changed)
 	Options1/Separate Labels	off
 	Options1/Label colons		off
 	Options1/Leading zeros		off
@@ -46,13 +46,13 @@ file.
 	Options2/Pseudo opcode		all off
 	Options2/Error detection	all on	(has no influence)
 * compare the created .asm against the last one checked in
-  this is also to compare that options in ReSource for source creation
-  are correctly set
+  this is also to check that the options in ReSource for source creation
+  are set correctly
 	git diff ReSource.asm
 * check in the new asm and remember the commit-number
 	git commit ReSource.asm
 * later you must also commit the changed ReSource.rs, but it's better to
-  first check if the modification made are ok and also to have separate
+  first check if the modifications made are ok and also to have separate
   commits for the .asm and the .rs
 	git commit ReSource.rs
 * switch to master branch
@@ -60,7 +60,7 @@ file.
 * merge the changes from the ReSource.asm commit
 	git cherry-pick commit-number
 
-search and resolve conficts, if required:
+search and resolve conflicts, if required:
 	vi ReSource.asm
 		/<<
 
@@ -120,19 +120,19 @@ long displacement will be saved in asm source without size specifier (.l)
 symbol pointing to current address will be saved as asm as ' dl lbC010170-'
 	in general the label is missing if not defined
 dcb:
-	if Options1/DCB statememnts = On
+	if Options1/DCB statements = On
 	and repeated lines with relative words:
 		dw      lbC016D22-lbW01725C
 		dw      lbC016D22-lbW01725C
 		dw      lbC016D22-lbW01725C
 	will create:
 		dcb.w   lbC016D22-lbW01725C,$FAC6
-labels starting with a number should be not possible
-it is not posible to use 'SPECIAL FUNCTIONS - Convert Specific EAs' with unsigned values
+labels starting with a number should not be possible
+it is not possible to use 'SPECIAL FUNCTIONS - Convert Specific EAs' with unsigned values
 	ReSource offset $29b28
 add function to remove all labels/datatypes in an area
-make OD08 working with BASM (-opt-st with vasm)
-saving a .rs file under different name doesn't change the displayed filename in the
+make OD08 work with BASM (-opt-st with vasm)
+saving a .rs file under a different name doesn't change the displayed filename in the
 	screen title bar and also not in the title of subsequent file requesters;
 	also when saving .asm names of sections will still use the initial file name
 

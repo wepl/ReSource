@@ -1,4 +1,25 @@
 
+version 6.6.3 (unreleased) done by Wepl
+
+* fixed an endless loop when a label is displayed for which the label flag
+  is set but no label name exists (inconsistent label data), such labels are
+  now shown as ??
+* after loading a .rs file the label data is checked for consistency, if
+  labels without name are found a requester shows their number and the
+  offset of the first one
+* fixed a possible write behind the end of the internal label buffer when
+  adding labels or symbols, this could corrupt memory and lose labels and
+  is a possible cause of the inconsistent label data above
+* if there is not enough memory to add a label or symbol the label flag is
+  no longer set
+* fixed a crash when removing a symbol with inconsistent label data
+* fixed a memory leak and freeing of unaligned memory after loading a .rs
+  file has failed
+* fixed a Permit without Forbid if there was not enough memory to enlarge
+  the internal label buffer
+* internal: hash calculations and the code to add and remove labels have
+  been unified, removing some duplicated routines
+
 version 6.6.2 (2022-02-20) done by Wepl, Psygore
 
 * changed from RCS to Git and made available via github
@@ -15,16 +36,16 @@ version 6.6.2 (2022-02-20) done by Wepl, Psygore
   ReSourceWinPos, on start of ReSource it will try to load the window
   positions from this variable
 * when the Search window is opened or the search type is changed the search
-  strings gadget will be activated now
-* when a already open window is tried to open again it will not only brought
-  to front but also becomes activated
+  string gadget will be activated now
+* when an already open window is opened again it will not only be brought
+  to front but also be activated
 
 version 6.6.1 (2020-02-19) done by Wepl
 
-* if screen height is greater than 512 pixel the height of the symbol and
+* if screen height is greater than 512 pixels the height of the symbol and
   macro windows are enlarged to avoid scrolling in the list view gadgets
 * no longer uses cmp2 instructions on 68060
-* on saving an .rs file ReSource now remembers the used filepath in the 
+* on saving a .rs file ReSource now remembers the used filepath in the 
   environment variable ReSourceLastFileName, when ReSource is later started
   without a file specification it uses the remembered filepath as default
   original file
