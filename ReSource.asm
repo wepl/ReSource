@@ -48948,7 +48948,7 @@ lbC0275A2	movem.l	d0-d7/a0-a5,-(sp)
 	lea	($400,a0),a0
 	adda.l	d3,a0
 	move.l	(a0),d1
-	beq.w	cceq
+	beq.w	lbC02767E	;was cceq, which returned with registers on the stack
 	movea.l	(stringPointer-ds,a6),a3
 	cmp.l	(8,a3,d1.l),d0
 	bne.b	lbC0275F4
@@ -48970,43 +48970,7 @@ lbC027602	move.l	d1,d2
 
 lbC02760C	move.l	(a3,d1.l),d6
 	move.l	d6,(a3,d2.l)
-lbC027614	move.l	(4,a3,d1.l),d6
-	moveq	#-1,d7
-	move.l	d7,(a3,d1.l)
-	move.l	d7,(4,a3,d1.l)
-	move.l	d7,(8,a3,d1.l)
-	movea.l	(strings-ds,a6),a5
-	move.b	d6,d0
-	move.l	d6,d4
-	lsr.l	#8,d4
-	lea	(a5,d4.l),a0
-	movea.l	a0,a5
-	bsr.w	hashlabelname
-	lea	(a4,d2.w),a0
-	move.l	(a0),d1
-	cmp.l	(8,a3,d1.l),d6
-	bne.b	lbC02764E
-	move.l	(a3,d1.l),d5
-	move.l	d5,(a0)
-	bra.b	lbC027668
-
-lbC02764E	move.l	d1,d2
-lbC027650	cmp.l	(8,a3,d1.l),d6
-	beq.b	lbC027660
-	move.l	d1,d2
-	move.l	(a3,d1.l),d1
-	bne.b	lbC027650
-	bra.b	lbC02767E
-
-lbC027660	move.l	(a3,d1.l),d5
-	move.l	d5,(a3,d2.l)
-lbC027668	move.l	d7,(a3,d1.l)
-	move.l	d7,(4,a3,d1.l)
-	move.l	d7,(8,a3,d1.l)
-lbC027674	clr.b	(a5)+
-	subq.b	#1,d6
-	bne.b	lbC027674
-	addq.l	#1,(lbL02D318-ds,a6)
+lbC027614	bsr.w	freelabelentry
 lbC02767E	movem.l	(sp)+,d0-d7/a0-a5
 	rts
 
@@ -49061,43 +49025,52 @@ lbC0276F4	cmp.l	(8,a3,d1.l),d0
 
 lbC027706	move.l	(a3,d1.l),d6
 	move.l	d6,(a3,d2.l)
-lbC02770E	move.l	(4,a3,d1.l),d6
+lbC02770E	bsr.w	freelabelentry
+	beq.w	dummy_setflags_d0
+	jmp	(lbC02A422-ds,a6)
+
+; free an entry which has already been unlinked from an address hash chain,
+; remove the corresponding entry from the name hash chain, free it and clear
+; the name in strings
+; IN:	a3 = stringPointer
+;	a4 = name hash table of the type (hashtable1 + type*$800)
+;	d1 = offset of the address entry in stringPointer
+; OUT:	Z flag set if the name entry was not found
+; destroys d0-d2/d4-d7/a0/a5
+freelabelentry	move.l	(4,a3,d1.l),d6	;string ref (offset<<8|length)
+	moveq	#-1,d7
 	move.l	d7,(a3,d1.l)
 	move.l	d7,(4,a3,d1.l)
 	move.l	d7,(8,a3,d1.l)
 	movea.l	(strings-ds,a6),a5
-	move.b	d6,d0
 	move.l	d6,d4
 	lsr.l	#8,d4
-	lea	(a5,d4.l),a0
-	movea.l	a0,a5
+	adda.l	d4,a5		;name
+	movea.l	a5,a0
+	move.b	d6,d0		;length
 	bsr.w	hashlabelname
-	lea	(a4,d2.w),a0
+	lea	(a4,d2.w),a0	;bucket
 	move.l	(a0),d1
+	beq.b	.rts		;empty bucket
 	cmp.l	(8,a3,d1.l),d6
-	bne.b	lbC027746
-	move.l	(a3,d1.l),d5
-	move.l	d5,(a0)
-	bra.b	lbC027762
+	bne.b	.search
+	move.l	(a3,d1.l),(a0)	;unlink first entry
+	bra.b	.free
 
-lbC027746	move.l	d1,d2
-lbC027748	cmp.l	(8,a3,d1.l),d6
-	beq.b	lbC02775A
-	move.l	d1,d2
-	move.l	(a3,d1.l),d1
-	bne.b	lbC027748
-	bra.w	dummy_setflags_d0
-
-lbC02775A	move.l	(a3,d1.l),d5
-	move.l	d5,(a3,d2.l)
-lbC027762	move.l	d7,(a3,d1.l)
+.search	move.l	d1,d2		;predecessor
+	move.l	(a3,d1.l),d1	;successor
+	beq.b	.rts		;not found
+	cmp.l	(8,a3,d1.l),d6
+	bne.b	.search
+	move.l	(a3,d1.l),(a3,d2.l)	;unlink
+.free	move.l	d7,(a3,d1.l)
 	move.l	d7,(4,a3,d1.l)
 	move.l	d7,(8,a3,d1.l)
-lbC02776E	clr.b	(a5)+
+.clr	clr.b	(a5)+
 	subq.b	#1,d6
-	bne.b	lbC02776E
-	addq.l	#1,(lbL02D318-ds,a6)
-	jmp	(lbC02A422-ds,a6)
+	bne.b	.clr
+	addq.l	#1,(lbL02D318-ds,a6)	;count of freed entries, clears Z
+.rts	rts
 
 getlabelbynum_qq	movem.l	d2/d4/a0,-(sp)	;returns d0=label d1=length
 	move.l	d1,d4		;type
