@@ -1,5 +1,5 @@
 
-version 6.6.3 (unreleased) done by Wepl
+version 6.6.3 (2026-12-21) done by Wepl
 
 * fixed an endless loop when a label is displayed for which the label flag
   is set but no label name exists (inconsistent label data), such labels are
