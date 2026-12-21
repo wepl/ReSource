@@ -77,7 +77,7 @@ endif
 
 # VASM: -wfail -warncomm -databss
 # currently not working: -opt-st
-ASM=vasmm68k_mot -Fhunkexe -quiet -ldots -wfail -opt-clr -opt-lsl -opt-movem -opt-nmoveq -opt-pea -opt-size
+ASM=vasmm68k_mot -Fhunkexe -quiet -ldots -wfail -opt-clr -opt-lsl -opt-nmoveq -opt-pea -opt-size
 ASMDEF=-D
 ASMOUT=-o 
 
